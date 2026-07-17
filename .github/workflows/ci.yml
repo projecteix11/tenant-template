@@ -1,0 +1,25 @@
+name: CI
+
+# Merge gate (XC-4): type-check + build must pass before a PR can merge to main.
+# The Cloudflare deploy runs on push to main, so without this gate the default
+# branch could break on push. Astro build needs no secrets — API_URL falls back
+# to https://api.gobbly.app (see src/lib/tenant.ts).
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # pnpm version comes from the "packageManager" field in package.json.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec astro check
+      - run: pnpm build
