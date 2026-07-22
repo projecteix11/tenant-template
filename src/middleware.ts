@@ -1,20 +1,36 @@
 import { defineMiddleware } from 'astro:middleware'
 
-/**
- * Security header baseline (Master Ecosystem Report XM-5).
- *
- * Applied to every SSR response. tenant-site renders untrusted tenant branding
- * (slug, colors, image URLs) into HTML, so the framing/sniffing protections
- * matter here. X-Frame-Options is SAMEORIGIN rather than DENY to leave room for
- * same-origin embedding; a full CSP is deferred because Astro emits inline
- * styles and the tenant image/asset origins need enumerating + testing first.
- */
-export const onRequest = defineMiddleware(async (_context, next) => {
-  const response = await next()
-  response.headers.set('X-Content-Type-Options', 'nosniff')
-  response.headers.set('X-Frame-Options', 'SAMEORIGIN')
-  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
-  response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
-  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
-  return response
+export const onRequest = defineMiddleware(async (context, next) => {
+  const pathname = new URL(context.request.url).pathname
+
+  if (
+    pathname.startsWith('/table/') ||
+    pathname.startsWith('/pay/') ||
+    pathname.startsWith('/assets/') ||
+    pathname.startsWith('/products/')
+  ) {
+    const targetUrl = new URL(context.request.url)
+    targetUrl.protocol = 'https:'
+    targetUrl.host = 'clients-60p.pages.dev'
+
+    const upstreamRes = await fetch(targetUrl.toString(), {
+      method: context.request.method,
+      headers: {
+        'user-agent': context.request.headers.get('user-agent') ?? '',
+        'accept': context.request.headers.get('accept') ?? '*/*',
+      },
+    })
+
+    const headers = new Headers(upstreamRes.headers)
+    if (pathname.startsWith('/assets/')) {
+      headers.set('cache-control', 'public, max-age=31536000, immutable')
+    }
+
+    return new Response(upstreamRes.body, {
+      status: upstreamRes.status,
+      headers,
+    })
+  }
+
+  return next()
 })
