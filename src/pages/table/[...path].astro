@@ -1,0 +1,23 @@
+---
+// Proxy customer table PWA requests to clients-60p.pages.dev
+const targetUrl = new URL(Astro.request.url)
+targetUrl.protocol = 'https:'
+targetUrl.host = 'clients-60p.pages.dev'
+
+const upstreamRes = await fetch(targetUrl.toString(), {
+  method: Astro.request.method,
+  headers: {
+    'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'user-agent': Astro.request.headers.get('user-agent') ?? '',
+  },
+})
+
+const headers = new Headers()
+headers.set('content-type', 'text/html; charset=utf-8')
+headers.set('cache-control', 'no-cache, no-store, must-revalidate')
+
+return new Response(upstreamRes.body, {
+  status: upstreamRes.status,
+  headers,
+})
+---
