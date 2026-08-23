@@ -6,6 +6,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (
     pathname.startsWith('/table/') ||
     pathname.startsWith('/pay/') ||
+    pathname.startsWith('/track/') ||
+    pathname.startsWith('/redsys-return') ||
     pathname.startsWith('/assets/') ||
     pathname.startsWith('/products/')
   ) {
